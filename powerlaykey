@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Void Panel</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700&display=swap" rel="stylesheet">
+
+<style>
+body{
+margin:0;
+font-family:Inter;
+background:#0a0f1c;
+color:white;
+}
+
+.container{
+width:420px;
+margin:60px auto;
+}
+
+.card{
+background:#141a2a;
+padding:20px;
+border-radius:15px;
+margin-bottom:15px;
+box-shadow:0 0 20px rgba(0,0,0,0.5);
+}
+
+input,select,button{
+width:100%;
+padding:10px;
+margin-top:8px;
+border:none;
+border-radius:10px;
+}
+
+button{
+background:#7c5cff;
+color:white;
+cursor:pointer;
+font-weight:600;
+}
+
+button:hover{
+background:#9b7bff;
+}
+
+.hidden{display:none}
+
+.key{
+background:#11182b;
+padding:10px;
+margin-top:10px;
+border-radius:10px;
+font-size:14px;
+}
+
+a{color:#7c5cff;text-decoration:none}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div id="auth" class="card">
+<h2>Void Panel</h2>
+
+<h3>Login</h3>
+<input id="loginUser" placeholder="Username">
+<input id="loginPass" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+
+<hr>
+
+<h3>Register</h3>
+<input id="regUser" placeholder="Username">
+<input id="regPass" type="password" placeholder="Password">
+<button onclick="register()">Create account</button>
+</div>
+
+<div id="panel" class="hidden">
+
+<div class="card">
+<h3>👤 <span id="user"></span></h3>
+<button onclick="logout()">Logout</button>
+</div>
+
+<div class="card">
+<h3>🔑 Create Key</h3>
+
+<select id="days">
+<option value="1">1 Day</option>
+<option value="3">3 Days</option>
+<option value="7">7 Days</option>
+<option value="30">30 Days</option>
+</select>
+
+<button onclick="generate()">Generate</button>
+</div>
+
+<div class="card">
+<h3>📋 Your Keys</h3>
+<div id="keys"></div>
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+// ===== STORAGE =====
+let users = JSON.parse(localStorage.getItem("users") || "{}");
+let keys = JSON.parse(localStorage.getItem("keys") || "{}");
+let current = localStorage.getItem("currentUser");
+
+// ===== REGISTER =====
+function register(){
+let u = regUser.value.trim();
+let p = regPass.value.trim();
+
+if(!u || !p) return alert("Заполни поля");
+
+if(users[u]) return alert("Пользователь уже есть");
+
+users[u] = {
+password: p,
+keys: []
+};
+
+save();
+alert("Аккаунт создан");
+}
+
+// ===== LOGIN =====
+function login(){
+let u = loginUser.value.trim();
+let p = loginPass.value.trim();
+
+if(!users[u] || users[u].password !== p){
+return alert("Неверные данные");
+}
+
+current = u;
+localStorage.setItem("currentUser", u);
+loadPanel();
+}
+
+// ===== LOAD PANEL =====
+function loadPanel(){
+auth.classList.add("hidden");
+panel.classList.remove("hidden");
+
+user.innerText = current;
+
+renderKeys();
+}
+
+// ===== GENERATE KEY =====
+function generate(){
+let daysVal = parseInt(days.value);
+
+let key = "VOID-" + Math.random().toString(36).substring(2,10).toUpperCase();
+
+let expire = Date.now() + daysVal * 86400000;
+
+keys[key] = {
+owner: current,
+days: daysVal,
+expire: expire
+};
+
+users[current].keys.push(key);
+
+save();
+renderKeys();
+}
+
+// ===== RENDER =====
+function renderKeys(){
+keysDiv.innerHTML = "";
+
+users[current].keys.forEach(k=>{
+let data = keys[k];
+
+let status = Date.now() > data.expire ? "❌ Expired" : "✅ Active";
+
+keysDiv.innerHTML += `
+<div class="key">
+<b>${k}</b><br>
+Days: ${data.days}<br>
+Status: ${status}<br>
+<a href="connect.html?key=${k}" target="_blank">Connect</a>
+</div>
+`;
+});
+}
+
+// ===== SAVE =====
+function save(){
+localStorage.setItem("users", JSON.stringify(users));
+localStorage.setItem("keys", JSON.stringify(keys));
+}
+
+// ===== LOGOUT =====
+function logout(){
+localStorage.removeItem("currentUser");
+location.reload();
+}
+
+// ===== AUTO LOGIN =====
+if(current && users[current]){
+loadPanel();
+}
+
+const keysDiv = document.getElementById("keys");
+
+</script>
+
+</body>
+</html>
